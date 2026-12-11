@@ -7,14 +7,25 @@ import chatRoutes from "./routes/chat.routes.js";
 
 const app = express();
 const PORT = process.env.PORT || 5000;
-const allowedOrigins = (process.env.CLIENT_ORIGIN || "")
-    .split(",")
+const normalizeOrigin = (origin) => {
+    try {
+        return new URL(origin).origin;
+    } catch {
+        return origin.trim().replace(/\/+$/, "");
+    }
+};
+
+const allowedOrigins = new Set([
+    "https://doubtflowai.onrender.com",
+    ...(process.env.CLIENT_ORIGIN || "").split(","),
+]
     .map((origin) => origin.trim())
-    .filter(Boolean);
+    .filter(Boolean)
+    .map(normalizeOrigin));
 
 app.use(cors({
     origin(origin, callback) {
-        if (!origin || allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
+        if (!origin || allowedOrigins.has(normalizeOrigin(origin))) {
             callback(null, true);
             return;
         }
